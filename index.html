@@ -1,0 +1,435 @@
+﻿<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a1016" />
+    <meta
+      name="description"
+      content="Интерактивная 3D-песочница суперъячейки: управляйте торнадо над небольшим перекрёстком — ведите воронку курсором, меняйте ширину и силу ветра."
+    />
+    <title>Natural Disasters+96 — интерактивная 3D-песочница торнадо</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b131b'/%3E%3Cpath d='M10 16c12-7 32-7 44 0-8 1-15 3-19 7h8c-5 4-8 8-9 11h6c-6 7-8 13-7 19-8-10-5-22 4-30-10 2-19-1-27-7z' fill='%23ffb45f'/%3E%3C/svg%3E"
+    />
+    <script type="module" crossorigin src="./assets/index-BnqwuP0w.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BhXq88XD.css">
+  </head>
+  <body data-mode="funnel" data-element="tornado">
+    <div id="app">
+      <canvas id="scene" aria-label="3D-песочница: суперъячейка и торнадо над перекрёстком"></canvas>
+      <div class="atmosphere" aria-hidden="true"></div>
+      <div class="flash-overlay" id="flash-overlay" aria-hidden="true"></div>
+
+      <div class="hud">
+        <header class="hud-top">
+          <div class="brand">
+            <div class="brand-kicker">
+              <span class="live-dot"></span>
+              <span>STORM SANDBOX</span>
+              <span class="sep">/</span>
+              <span>ПЕСОЧНИЦА</span>
+            </div>
+            <h1>NATURAL DISASTERS<span>+96</span></h1>
+            <p class="brand-sub">Перекрёсток «Северный» <span>·</span> 21:47 <span>·</span> воронка под вашим управлением</p>
+          </div>
+
+          <aside class="telemetry glass" aria-label="Показатели погоды">
+            <div class="telemetry-row">
+              <span class="micro-label">Ветер</span>
+              <strong id="stat-wind">4 м/с</strong>
+            </div>
+            <div class="telemetry-row">
+              <span class="micro-label">Осадки</span>
+              <strong id="stat-rain">0%</strong>
+            </div>
+            <div class="telemetry-row">
+              <span class="micro-label">Видимость</span>
+              <strong id="stat-vis">8.5 км</strong>
+            </div>
+          </aside>
+        </header>
+
+        <footer class="hud-bottom">
+          <section class="panel glass" id="control-panel" aria-label="Управление стихией">
+            <div class="panel-head">
+              <div class="panel-title">
+                <span class="micro-label">Управление</span>
+                <strong>Пульт стихии</strong>
+              </div>
+              <div class="status-pill" id="status-pill">
+                <span class="status-dot"></span>
+                <span id="status-text">Воронка в облаках</span>
+              </div>
+              <button
+                class="panel-toggle"
+                id="panel-toggle"
+                type="button"
+                aria-expanded="true"
+                aria-controls="panel-body"
+                title="Свернуть или развернуть пульт"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="panel-body" id="panel-body">
+              <div class="element-row">
+                <div class="segmented element-tabs" role="tablist" aria-label="Активная стихия">
+                  <button
+                    class="seg-btn is-active"
+                    id="element-tornado"
+                    type="button"
+                    role="tab"
+                    aria-selected="true"
+                    aria-controls="pane-tornado"
+                    data-element="tornado"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 6h16M6 10h12M8 14h8M10 18h4M11 21h2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                    </svg>
+                    Торнадо
+                  </button>
+                  <button
+                    class="seg-btn"
+                    id="element-lightning"
+                    type="button"
+                    role="tab"
+                    aria-selected="false"
+                    aria-controls="pane-lightning"
+                    data-element="lightning"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M13 2 5 13h6l-1 9 8-12h-6z" fill="currentColor" />
+                    </svg>
+                    Молния
+                  </button>
+                  <button
+                    class="seg-btn"
+                    id="element-earthquake"
+                    type="button"
+                    role="tab"
+                    aria-selected="false"
+                    aria-controls="pane-earthquake"
+                    data-element="earthquake"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M2 15h4l2.5-8 3.5 12 3-9L18 15h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    Землетрясение
+                  </button>
+                </div>
+                <p class="panel-note element-note" id="element-hint">
+                  Воронка запускается только по вашему желанию: включите тумблер или нажмите Space.
+                </p>
+              </div>
+
+              <div class="element-pane" id="pane-tornado" role="tabpanel" aria-labelledby="element-tornado">
+                <div class="panel-grid">
+                  <button
+                    class="switch"
+                    id="funnel-toggle"
+                    type="button"
+                    role="switch"
+                    aria-checked="false"
+                    title="Включить или выключить воронку (Space)"
+                  >
+                    <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                    <span class="switch-copy">
+                      <strong id="funnel-state">Воронка выключена</strong>
+                      <small>Space — вкл / выкл</small>
+                    </span>
+                  </button>
+
+                  <div class="sliders">
+                    <label class="slider-row" for="width-range">
+                      <span class="slider-head">
+                        <span class="micro-label">Ширина захвата</span>
+                        <output id="width-value" for="width-range">1.35×</output>
+                      </span>
+                      <input
+                        class="range"
+                        id="width-range"
+                        type="range"
+                        min="0.35"
+                        max="2.6"
+                        step="0.01"
+                        value="1.35"
+                        autocomplete="off"
+                      />
+                    </label>
+                    <label class="slider-row" for="power-range">
+                      <span class="slider-head">
+                        <span class="micro-label">Сила ветра</span>
+                        <output id="power-value" for="power-range">1.72×</output>
+                      </span>
+                      <input
+                        class="range"
+                        id="power-range"
+                        type="range"
+                        min="0.2"
+                        max="2.5"
+                        step="0.01"
+                        value="1.72"
+                        autocomplete="off"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                <div class="ef-block">
+                  <div class="ef-head">
+                    <span class="micro-label">Шкала EF</span>
+                    <span class="ef-readout">
+                      <strong id="ef-label">EF3</strong>
+                      <span id="ef-name">Сильный</span>
+                    </span>
+                  </div>
+                  <div class="ef-scale" id="ef-scale" role="group" aria-label="Категория торнадо по шкале EF">
+                    <button class="ef-btn" type="button" data-ef="0" aria-pressed="false" title="EFU — не классифицирован">EFU</button>
+                    <button class="ef-btn" type="button" data-ef="1" aria-pressed="false" title="EF0 — слабый">EF0</button>
+                    <button class="ef-btn" type="button" data-ef="2" aria-pressed="false" title="EF1 — умеренный">EF1</button>
+                    <button class="ef-btn" type="button" data-ef="3" aria-pressed="false" title="EF2 — значительный">EF2</button>
+                    <button class="ef-btn is-active" type="button" data-ef="4" aria-pressed="true" title="EF3 — сильный">EF3</button>
+                    <button class="ef-btn" type="button" data-ef="5" aria-pressed="false" title="EF4 — опустошительный">EF4</button>
+                    <button class="ef-btn" type="button" data-ef="6" aria-pressed="false" title="EF5 — невероятный">EF5</button>
+                  </div>
+                  <p class="panel-note" id="ef-hint">
+                    Пик разрушений: ломает постройки и вырывает деревья с корнем.
+                  </p>
+                </div>
+              </div>
+
+              <div class="element-pane" id="pane-lightning" role="tabpanel" aria-labelledby="element-lightning" hidden>
+                <div class="sliders lightning-sliders">
+                  <label class="slider-row" for="lightning-power-range">
+                    <span class="slider-head">
+                      <span class="micro-label">Сила разряда</span>
+                      <output id="lightning-power-value" for="lightning-power-range">1.40×</output>
+                    </span>
+                    <input
+                      class="range"
+                      id="lightning-power-range"
+                      type="range"
+                      min="0.5"
+                      max="2.5"
+                      step="0.05"
+                      value="1.4"
+                      autocomplete="off"
+                    />
+                  </label>
+                  <label class="slider-row" for="lightning-size-range">
+                    <span class="slider-head">
+                      <span class="micro-label">Размер разряда</span>
+                      <output id="lightning-size-value" for="lightning-size-range">1.20×</output>
+                    </span>
+                    <input
+                      class="range"
+                      id="lightning-size-range"
+                      type="range"
+                      min="0.5"
+                      max="2.5"
+                      step="0.05"
+                      value="1.2"
+                      autocomplete="off"
+                    />
+                  </label>
+                  <label class="slider-row" for="lightning-thunder-range">
+                    <span class="slider-head">
+                      <span class="micro-label">Громкость грома</span>
+                      <output id="lightning-thunder-value" for="lightning-thunder-range">85%</output>
+                    </span>
+                    <input
+                      class="range"
+                      id="lightning-thunder-range"
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.01"
+                      value="0.85"
+                      autocomplete="off"
+                    />
+                  </label>
+                </div>
+
+                <div class="lightning-metrics" id="lightning-metrics" aria-live="polite">
+                  <div>
+                    <span class="micro-label">Ствол</span>
+                    <strong id="metric-trunk">0.39 м</strong>
+                  </div>
+                  <div>
+                    <span class="micro-label">Ветви</span>
+                    <strong id="metric-branches">9 шт · 1.35×</strong>
+                  </div>
+                  <div>
+                    <span class="micro-label">Вспышка</span>
+                    <strong id="metric-flash">24 м</strong>
+                  </div>
+                  <div>
+                    <span class="micro-label">Радиус урона</span>
+                    <strong id="metric-damage">6.2 м · 1.05</strong>
+                  </div>
+                </div>
+
+                <button class="strike-btn" id="strike-btn" type="button" title="Ударить молнией в выбранную точку (Space)">
+                  <svg class="strike-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M13 2 5 13h6l-1 9 8-12h-6z" fill="currentColor" />
+                  </svg>
+                  <span class="strike-copy">
+                    <strong>Ударить молнией</strong>
+                    <small id="lightning-target">Цель: X 0.0 · Z 0.0</small>
+                  </span>
+                  <kbd>Space</kbd>
+                </button>
+              </div>
+
+              <div class="element-pane" id="pane-earthquake" role="tabpanel" aria-labelledby="element-earthquake" hidden>
+                <div class="quake-grid">
+                  <div class="quake-magnitude">
+                    <label class="slider-row" for="quake-magnitude-range">
+                      <span class="slider-head">
+                        <span class="micro-label">Магнитуда</span>
+                        <output id="quake-magnitude-value" for="quake-magnitude-range">M7.0</output>
+                      </span>
+                      <input
+                        class="range"
+                        id="quake-magnitude-range"
+                        type="range"
+                        min="4"
+                        max="9"
+                        step="0.1"
+                        value="7"
+                        autocomplete="off"
+                      />
+                    </label>
+                    <div class="quake-scale-marks" aria-hidden="true">
+                      <span>M4.0</span><span>M6.5</span><span>M9.0</span>
+                    </div>
+                  </div>
+                  <div class="quake-metrics" id="quake-metrics" aria-live="polite">
+                    <div>
+                      <span class="micro-label">Очаг</span>
+                      <strong id="quake-metric-radius">64 м</strong>
+                    </div>
+                    <div>
+                      <span class="micro-label">Разрушения</span>
+                      <strong id="quake-metric-force">1.18</strong>
+                    </div>
+                    <div>
+                      <span class="micro-label">Тряска</span>
+                      <strong id="quake-metric-shake">0.85</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <button class="quake-btn" id="quake-toggle" type="button" aria-pressed="false" title="Запустить или остановить землетрясение (Space)">
+                  <svg class="quake-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M2 15h4l2.5-8 3.5 12 3-9L18 15h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <span class="quake-copy">
+                    <strong id="quake-state">Запустить толчки</strong>
+                    <small>Трещины, пыль и разрушения построек</small>
+                  </span>
+                  <kbd>Space</kbd>
+                </button>
+              </div>
+
+              <div class="mode-row">
+                <div class="segmented" role="group" aria-label="Режим мыши">
+                  <button class="seg-btn is-active" id="mode-funnel" type="button" data-mode="funnel" aria-pressed="true">
+                    Вести воронку <kbd>Tab</kbd>
+                  </button>
+                  <button class="seg-btn" id="mode-camera" type="button" data-mode="camera" aria-pressed="false">
+                    Камера <kbd>Tab</kbd>
+                  </button>
+                </div>
+                <p class="panel-note" id="mode-hint">
+                  Двигайте курсором — основание следует за ним, ПКМ и колесо вращают камеру. На пике силы воронка ломает дома и вырывает деревья.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <div class="actions">
+            <button class="btn btn-audio" id="audio-toggle" type="button" aria-pressed="false" title="Включить или выключить звук">
+              <span class="audio-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+              <span class="btn-copy">
+                <small>Звук бури</small>
+                <strong id="audio-label">Включить</strong>
+              </span>
+            </button>
+          </div>
+
+          <div class="hint" id="audio-hint">
+            <span class="hint-ring"></span>
+            Нажмите в любом месте, чтобы включить звук бури
+          </div>
+        </footer>
+      </div>
+
+      <div class="curtain" id="curtain" aria-hidden="true">
+        <span>СБОРКА АТМОСФЕРЫ</span>
+      </div>
+    </div>
+
+  <script>
+(function () {
+  if (document.getElementById('start-overlay')) return;
+
+  var hud = document.querySelector('.hud');
+  var prevDisplay = hud ? hud.style.display : '';
+
+  var resetBtn = document.createElement('button');
+  resetBtn.id = 'nd96-reset-map';
+  resetBtn.type = 'button';
+  resetBtn.textContent = 'СБРОС КАРТЫ';
+  resetBtn.style.cssText = 'position:fixed;top:20px;right:20px;z-index:9999;display:none;padding:10px 16px;border-radius:10px;border:1px solid rgba(255,255,255,0.25);background:rgba(12,18,28,0.65);color:#fff;font:600 13px/1 system-ui,sans-serif;letter-spacing:0.06em;cursor:pointer;';
+  resetBtn.onclick = function () {
+    var u = new URL(location.href);
+    u.searchParams.set('skipStart', '1');
+    location.replace(u.toString());
+  };
+  document.body.appendChild(resetBtn);
+
+  var params = new URLSearchParams(location.search);
+  if (params.get('skipStart') === '1') {
+    var clean = new URL(location.href);
+    clean.searchParams.delete('skipStart');
+    history.replaceState({}, '', clean.toString());
+    resetBtn.style.display = 'inline-block';
+    return;
+  }
+
+  if (hud) hud.style.display = 'none';
+
+  var overlay = document.createElement('div');
+  overlay.id = 'start-overlay';
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:rgba(8,12,18,0.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:opacity 0.35s ease;';
+
+  var title = document.createElement('h1');
+  title.textContent = 'NATURAL DISASTERS+96';
+  title.style.cssText = 'margin:0;padding:0 20px;text-align:center;color:#fff;font:800 clamp(28px,5vw,56px)/1.05 system-ui,sans-serif;letter-spacing:0.06em;text-shadow:0 6px 28px rgba(0,0,0,0.55);';
+
+  var playBtn = document.createElement('button');
+  playBtn.type = 'button';
+  playBtn.textContent = 'PLAY';
+  playBtn.style.cssText = 'padding:14px 44px;border:none;border-radius:12px;background:#ff6b1a;color:#fff;font:800 18px/1 system-ui,sans-serif;letter-spacing:0.1em;cursor:pointer;box-shadow:0 10px 30px rgba(255,107,26,0.45);';
+  playBtn.onclick = function () {
+    overlay.style.opacity = '0';
+    overlay.style.pointerEvents = 'none';
+    if (hud) hud.style.display = prevDisplay;
+    resetBtn.style.display = 'inline-block';
+    setTimeout(function () { overlay.remove(); }, 360);
+  };
+
+  overlay.appendChild(title);
+  overlay.appendChild(playBtn);
+  document.body.appendChild(overlay);
+})();
+</script>
+</body>
+</html>
+
